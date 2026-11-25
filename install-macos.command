@@ -48,8 +48,11 @@ echo "[3/4] pnpm install (may take a few minutes)..."
 (cd "$DSH_DIR" && pnpm install)
 
 echo "[4/4] Building plugins (this can take several minutes)..."
-# 走 dsh 仓库自身的构建流程：它会同时产出 host（lib/index.js）和
-# client（lib/client.js）两半，并处理实验包隔离校验。
+# 先单独编译两个新包：它们不在 tsconfig.host.json 的项目引用图里，全量 tsc 不会
+# 编译它们；不先产出 lib/types，后面的 tsdown 会报 "Cannot find entry"。
+(cd "$DSH_DIR" && node node_modules/typescript/bin/tsc -b packages/experimental/wms-ai packages/experimental/wms-llm-bridge)
+# 再走 dsh 仓库自身的构建流程：产出 host bundle（lib/index.js）与
+# client bundle（lib/client.js），并处理实验包隔离校验。
 (cd "$DSH_DIR" && pnpm run build:lib)
 
 echo

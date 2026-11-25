@@ -56,8 +56,9 @@ Windows 双击 **`install-windows.bat`**；macOS 双击 **`install-macos.command
    `packages/bundle/web-app/package.json` 加 workspace 依赖，并把两个包名登记到
    `scripts/experimental-package-policy.ts` 的实验包白名单（否则客户端打包会被隔离校验拦下）
    （首次修改前自动备份为 `*.yuliao-bak`，重复执行安全）；
-4. `pnpm install` 后走 dsh 仓库自身的 `pnpm run build:lib` 构建（同时产出 host 与 client 两半，
-   耗时数分钟）。
+4. `pnpm install` 后先 `tsc -b` 单独编译两个新包（它们不在 `tsconfig.host.json`
+   的项目引用图里，全量 tsc 会跳过），再走 dsh 仓库自身的 `pnpm run build:lib`
+   产出 host 与 client 两半（耗时数分钟）。
 
 > macOS 提示「没有正确的访问权限」时，在终端执行一次
 > `chmod +x install-macos.command` 即可双击运行。

@@ -42,8 +42,11 @@ call pnpm install
 if errorlevel 1 goto :fail
 
 echo [4/4] Building plugins (this can take several minutes)...
-rem 走 dsh 仓库自身的构建流程：同时产出 host（lib/index.js）与 client（lib/client.js），
-rem 并处理实验包隔离校验。
+rem 先单独编译两个新包：它们不在 tsconfig.host.json 的项目引用图里，全量 tsc 会跳过，
+rem 不先产出 lib/types 的话，后面的 tsdown 会报 "Cannot find entry"。
+node node_modules\typescript\bin\tsc -b packages\experimental\wms-ai packages\experimental\wms-llm-bridge
+if errorlevel 1 goto :fail
+rem 再走 dsh 仓库自身的构建流程，产出 host bundle 与 client bundle。
 call pnpm run build:lib
 if errorlevel 1 goto :fail
 popd
