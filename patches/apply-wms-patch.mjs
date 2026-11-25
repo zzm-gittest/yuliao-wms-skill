@@ -99,4 +99,37 @@ const WMS_BLOCK = [
   }
 }
 
+// ---- 3. scripts/experimental-package-policy.ts: register plugin names ---------
+// dsh 的客户端打包有“实验包隔离”检查：位于 packages/experimental/ 下的包，
+// 如果包名没有登记在这个白名单里，其客户端产物会被判为非法输入而构建失败。
+{
+  const policyFile = path.join(dsh, 'scripts/experimental-package-policy.ts')
+  const entries = [
+    ['wms-ai', '@deepseek-ai/dsh-wms-ai'],
+    ['wms-llm-bridge', '@deepseek-ai/dsh-wms-llm-bridge'],
+  ]
+  if (!fs.existsSync(policyFile)) {
+    console.log('[patch] experimental-package-policy.ts not found — skip (older dsh?)')
+  } else {
+    let src = fs.readFileSync(policyFile, 'utf8')
+    const missing = entries.filter(([dir]) => !src.includes(`'packages/experimental/${dir}'`))
+    if (missing.length === 0) {
+      console.log('[patch] experimental-package-policy.ts already registers wms packages — skip')
+    } else {
+      const marker = '} satisfies Record<'
+      const idx = src.lastIndexOf(marker)
+      if (idx === -1) {
+        console.log('[patch] WARN: cannot locate the exceptions map in experimental-package-policy.ts')
+      } else {
+        const lines = missing.map(([dir, name]) => `  'packages/experimental/${dir}': '${name}',\n`).join('')
+        fs.writeFileSync(policyFile + '.yuliao-bak', fs.readFileSync(policyFile))
+        src = src.slice(0, idx) + lines + src.slice(idx)
+        fs.writeFileSync(policyFile, src)
+        changed++
+        console.log('[patch] experimental-package-policy.ts: wms packages registered (backup: .yuliao-bak)')
+      }
+    }
+  }
+}
+
 console.log(`[patch] done, ${changed} file(s) modified.`)

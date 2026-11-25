@@ -21,7 +21,7 @@ if not exist "%DSH_DIR%\pnpm-workspace.yaml" goto :badpath
 if not exist "%DSH_DIR%\packages\bundle\web-app\cordis.patch.yml" goto :badpath
 
 echo.
-echo [1/5] Copying plugin packages...
+echo [1/4] Copying plugin packages...
 robocopy "%SCRIPT_DIR%packages\wms-ai" "%DSH_DIR%\packages\experimental\wms-ai" /E /NFL /NDL /NJH /NJS >nul
 if errorlevel 8 goto :copyfail
 robocopy "%SCRIPT_DIR%packages\wms-llm-bridge" "%DSH_DIR%\packages\experimental\wms-llm-bridge" /E /NFL /NDL /NJH /NJS >nul
@@ -30,32 +30,22 @@ if not exist "%DSH_DIR%\overlays" mkdir "%DSH_DIR%\overlays"
 copy /Y "%SCRIPT_DIR%overlays\wms-dsh-bridge.yml" "%DSH_DIR%\overlays\" >nul
 echo       OK
 
-echo [2/5] Registering plugins (idempotent patch)...
+echo [2/4] Registering plugins (idempotent patch)...
 pushd "%DSH_DIR%"
 node "%SCRIPT_DIR%patches\apply-wms-patch.mjs" "%DSH_DIR%"
 if errorlevel 1 goto :fail
 popd
 
-echo [3/5] pnpm install (may take a few minutes)...
+echo [3/4] pnpm install (may take a few minutes)...
 pushd "%DSH_DIR%"
 call pnpm install
 if errorlevel 1 goto :fail
 
-echo [4/5] Building wms-ai...
-node node_modules\typescript\bin\tsc -b packages\experimental\wms-ai
+echo [4/4] Building plugins (this can take several minutes)...
+rem 走 dsh 仓库自身的构建流程：同时产出 host（lib/index.js）与 client（lib/client.js），
+rem 并处理实验包隔离校验。
+call pnpm run build:lib
 if errorlevel 1 goto :fail
-pushd packages\experimental\wms-ai
-node ..\..\..\node_modules\tsdown\dist\run.mjs
-if errorlevel 1 goto :fail
-popd
-
-echo [5/5] Building wms-llm-bridge...
-node node_modules\typescript\bin\tsc -b packages\experimental\wms-llm-bridge
-if errorlevel 1 goto :fail
-pushd packages\experimental\wms-llm-bridge
-node ..\..\..\node_modules\tsdown\dist\run.mjs
-if errorlevel 1 goto :fail
-popd
 popd
 
 echo.
