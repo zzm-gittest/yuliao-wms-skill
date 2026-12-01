@@ -35,7 +35,7 @@
   ],
   "license": "MIT",
   "scripts": {
-    "bundle": "tsdown",
+    "bundle": "tsdown && node scripts/inject-legacy-css.mjs lib/client.js",
     "watch": "tsdown --watch"
   },
   "dsh": {
