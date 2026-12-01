@@ -56,17 +56,17 @@
     }
   },
   "dependencies": {
+    "@deepseek-ai/dsh-credentials": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5",
     "@deepseek-ai/schemastery": "^3.19.0"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "*",
     "@deepseek-ai/dsh-authorization": "*",
-    "@deepseek-ai/dsh-credentials": "*",
     "@deepseek-ai/dsh-client-connection": "*",
     "@deepseek-ai/dsh-client-ui-tool": "*",
     "@deepseek-ai/dsh-client-ui-conversation": "*",
     "@deepseek-ai/dsh-client-ui-chat": "*",
-    "@deepseek-ai/dsh-tools": "*",
     "@deepseek-ai/dsh-skill": "*"
   }
 }
