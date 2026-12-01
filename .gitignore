@@ -1,5 +1,7 @@
 node_modules/
 lib/
+# built bundle ships in-repo so the package installs standalone (dsh plugin add / git spec)
+!packages/wms-ai/lib/
 *.log
 .DS_Store
 Thumbs.db

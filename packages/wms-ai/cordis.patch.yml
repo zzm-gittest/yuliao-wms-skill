@@ -1,0 +1,9 @@
+# yuliao-wms (RuoYi-AI-WMS AI assistant) bundle patch.
+# Mounts the host plugin; the browser half auto-loads via the package's
+# `dsh.client` declaration (modules scan it at client-bundle build time).
+- id: wms-ai
+  name: '@deepseek-ai/dsh-wms-ai'
+  config:
+    defaultBaseUrl: !!js process.env.WMS_BASE_URL ?? 'http://127.0.0.1:8080'
+    loginPath: /systemLogin
+    timeoutMs: 30000
