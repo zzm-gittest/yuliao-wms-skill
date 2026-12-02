@@ -188,10 +188,10 @@ function describeCard(card) {
     const value = card;
     const type = typeof value['type'] === 'string' ? value['type'] : '';
     const title = typeof value['title'] === 'string' ? value['title'] : '';
-    // DIFF_PREVIEW / EXEC_RESULT: every detail (title, header info, table,
-    // buttons) is rendered by the tail card in the UI. Emit no card text at all
-    // so the model relays only the WMS reply sentence.
-    if (type === 'DIFF_PREVIEW' || type === 'EXEC_RESULT')
+    // DIFF_PREVIEW / EXEC_RESULT / TABLE: every detail is rendered by the tail
+    // card in the UI (preview/execution card, or the bill-list card). Emit no
+    // card text at all so the model relays only the WMS reply sentence.
+    if (type === 'DIFF_PREVIEW' || type === 'EXEC_RESULT' || type === 'TABLE')
         return '';
     const lines = [];
     if (title)
@@ -257,6 +257,8 @@ function chipsOf(card) {
 }
 /** Next-step guidance derived from state-machine step and card type. */
 function hintFor(step, cardType) {
+    if (cardType === 'TABLE')
+        return '查询结果列表已由界面下方卡片展示（含详情按钮），你只输出 reply 原文这一句话，绝对不要自己画表格、罗列单据字段或复述单据内容';
     if (cardType === 'CANDIDATE' || step.includes('GOODS'))
         return '把候选商品列给用户请选择；用户选定后发送 __SELECT__GOODS:<商品id>';
     if (cardType === 'DIFF_PREVIEW' || step.includes('CONFIRM'))

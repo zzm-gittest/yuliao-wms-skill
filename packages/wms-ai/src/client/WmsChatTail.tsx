@@ -236,7 +236,9 @@ function parseTailCard(raw: unknown): TailCard | null {
   if (type === '') return null
   const formModel = isObject(raw['formModel']) ? raw['formModel'] as JsonObject : {}
   const editable = raw['editable'] === true
-  const rowsSource = editable && Array.isArray(formModel['items']) ? formModel['items'] : raw['items']
+  const rowsSource = editable && Array.isArray(formModel['items']) ? formModel['items']
+    : type === 'TABLE' && Array.isArray(raw['rows']) ? raw['rows']
+    : raw['items']
   const meta: string[] = []
   for (const [key, label, editFlag] of PREVIEW_META) {
     // Skip lines that the inline dropdown already covers.
@@ -1491,6 +1493,69 @@ export function WmsChatTail(props: WmsTailProps): ReactNode {
                   onClick={() => { setConfirmAsk('') }}>取消</button>
               </>
             )}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  // TABLE card: bill query results, rendered like the WMS PC assistant's
+  // list card (Chinese headers, ¥ amounts, a per-row 详情 action that sends
+  // the same __ACTION__:BILL_DETAIL command the PC UI uses).
+  if (card.type === 'TABLE') {
+    return (
+      <div className={css.card} data-wms-tail="TABLE">
+        {card.title !== '' && <div className={css.cardTitle}>{card.title}（共 {card.rows.length} 条）</div>}
+        <div className={css.tableWrap}>
+          <table className={css.table}>
+            <thead>
+              <tr>{['单据类型', '单据号', '往来方', '状态', '业务日期', '金额', '操作'].map(header => (
+                <th key={header} className={css.th}>{header}</th>
+              ))}</tr>
+            </thead>
+            <tbody>
+              {card.rows.length === 0 && (
+                <tr><td className={css.td} colSpan={7}>没有符合条件的单据</td></tr>
+              )}
+              {card.rows.map((row, index) => {
+                const domainType = firstString(row['domainType'])
+                const domainLabel = firstString(row['domainTypeName']) || domainType
+                const billNo = firstString(row['billNo'], row['orderNo'])
+                const id = idString(row['id'])
+                const partner = firstString(row['partnerName'], row['supplierName'], row['customerName'])
+                const status = firstString(row['statusLabel'], row['status'])
+                const bizDate = firstString(row['bizDate'])
+                const amount = normalizeNumberInput(row['totalAmount'])
+                const canDetail = domainType !== '' && id !== ''
+                return (
+                  <tr key={id !== '' ? id : `${billNo}-${index}`}>
+                    <td className={css.td}>{domainLabel || '—'}</td>
+                    <td className={css.td}>{billNo || '—'}</td>
+                    <td className={css.td}>{partner || '—'}</td>
+                    <td className={css.td}>{status || '—'}</td>
+                    <td className={css.td}>{bizDate || '—'}</td>
+                    <td className={css.td}>{amount === '' ? '—' : money(amount)}</td>
+                    <td className={css.td}>
+                      <button type="button" className={css.textButton}
+                        disabled={submitted || !canDetail}
+                        title={canDetail ? '' : '该行缺少详情参数'}
+                        onClick={() => {
+                          void stageAndSend(`__ACTION__:BILL_DETAIL:${domainType}:${id}`,
+                            `查看${domainLabel}详情：${billNo || id}`)
+                        }}>详情</button>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+        {card.chips.length > 0 && (
+          <div className={css.cardActions}>
+            {card.chips.map(chip => (
+              <button key={`${chip.message}-${chip.label}`} type="button" className={css.chip}
+                disabled={submitted} onClick={() => { sendChip(chip) }}>{chip.label}</button>
+            ))}
           </div>
         )}
       </div>
