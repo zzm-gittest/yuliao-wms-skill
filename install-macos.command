@@ -27,7 +27,7 @@ if [ ! -f "$DSH_DIR/pnpm-workspace.yaml" ] || [ ! -f "$DSH_DIR/packages/bundle/w
 fi
 
 echo
-echo "[1/5] Copying plugin packages..."
+echo "[1/4] Copying plugin packages..."
 mkdir -p "$DSH_DIR/packages/experimental" "$DSH_DIR/overlays"
 rm -rf "$DSH_DIR/packages/experimental/wms-ai" "$DSH_DIR/packages/experimental/wms-llm-bridge"
 cp -R packages/wms-ai "$DSH_DIR/packages/experimental/wms-ai"
@@ -35,19 +35,25 @@ cp -R packages/wms-llm-bridge "$DSH_DIR/packages/experimental/wms-llm-bridge"
 cp -f overlays/wms-dsh-bridge.yml "$DSH_DIR/overlays/"
 echo "      OK"
 
-echo "[2/5] Registering plugins (idempotent patch)..."
+echo "[2/4] Registering plugins (idempotent patch)..."
 node patches/apply-wms-patch.mjs "$DSH_DIR"
 
-echo "[3/5] pnpm install (may take a few minutes)..."
+# 优先使用 Node 24（dsh 要求 >= 24.9；系统里若有旧版 Node 会抢占 PATH）
+if [ -d "/opt/homebrew/opt/node@24/bin" ]; then
+  export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
+fi
+unset NODE_OPTIONS
+
+echo "[3/4] pnpm install (may take a few minutes)..."
 (cd "$DSH_DIR" && pnpm install)
 
-echo "[4/5] Building wms-ai..."
-(cd "$DSH_DIR" && node node_modules/typescript/bin/tsc -b packages/experimental/wms-ai)
-(cd "$DSH_DIR/packages/experimental/wms-ai" && node ../../../node_modules/tsdown/dist/run.mjs)
-
-echo "[5/5] Building wms-llm-bridge..."
-(cd "$DSH_DIR" && node node_modules/typescript/bin/tsc -b packages/experimental/wms-llm-bridge)
-(cd "$DSH_DIR/packages/experimental/wms-llm-bridge" && node ../../../node_modules/tsdown/dist/run.mjs)
+echo "[4/4] Building plugins (this can take several minutes)..."
+# 先单独编译两个新包：它们不在 tsconfig.host.json 的项目引用图里，全量 tsc 不会
+# 编译它们；不先产出 lib/types，后面的 tsdown 会报 "Cannot find entry"。
+(cd "$DSH_DIR" && node node_modules/typescript/bin/tsc -b packages/experimental/wms-ai packages/experimental/wms-llm-bridge)
+# 再走 dsh 仓库自身的构建流程：产出 host bundle（lib/index.js）与
+# client bundle（lib/client.js），并处理实验包隔离校验。
+(cd "$DSH_DIR" && pnpm run build:lib)
 
 echo
 echo "============================================"
