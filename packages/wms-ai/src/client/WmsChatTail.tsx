@@ -1248,8 +1248,8 @@ export function WmsChatTail(props: WmsTailProps): ReactNode {
         : { ...current, deleted: true, rows: [], orderStatus: 'deleted' })
     }
 
-    /** Print the order: fetch the backend-generated PDF and open a preview. */
-    const print = async (): Promise<void> => {
+    /** Fetch the backend-generated PDF and hand its object URL to a consumer. */
+    const withPdf = async (consume: (url: string, fileName: string) => void): Promise<void> => {
       if (domain === undefined) return
       setExecError('')
       setExecBusy(true)
@@ -1269,10 +1269,20 @@ export function WmsChatTail(props: WmsTailProps): ReactNode {
         }
         const blob = await response.blob()
         const url = URL.createObjectURL(blob)
-        // Electron desktop hosts (and popup blockers) deny window.open for
-        // blob: navigation, and window.open still returns a proxy object when
-        // denied, so the popup path is unusable there. Always print through a
-        // hidden iframe, which works in plain browsers and Electron alike.
+        consume(url, `${firstString(exec.billNo) || String(exec.id)}.pdf`)
+        window.setTimeout(() => URL.revokeObjectURL(url), 300000)
+      } catch (error: unknown) {
+        setExecError(error instanceof Error ? error.message : String(error))
+      } finally {
+        setExecBusy(false)
+      }
+    }
+
+    /** Print through a hidden iframe: Electron desktop hosts deny window.open
+     * for blob: navigation (returning a proxy anyway), so the plain-browser
+     * popup path is unusable there; an iframe works in both environments. */
+    const print = (): void => {
+      void withPdf((url) => {
         const iframe = document.createElement('iframe')
         iframe.style.display = 'none'
         iframe.src = url
@@ -1285,11 +1295,20 @@ export function WmsChatTail(props: WmsTailProps): ReactNode {
           }
         })
         window.setTimeout(() => { iframe.remove(); URL.revokeObjectURL(url) }, 60000)
-      } catch (error: unknown) {
-        setExecError(error instanceof Error ? error.message : String(error))
-      } finally {
-        setExecBusy(false)
-      }
+      })
+    }
+
+    /** Save the PDF through the browser download pipeline — always available,
+     * unlike the Electron print dialog whose preview pane is unsupported. */
+    const downloadPdf = (): void => {
+      void withPdf((url, fileName) => {
+        const anchor = document.createElement('a')
+        anchor.href = url
+        anchor.download = fileName
+        document.body.appendChild(anchor)
+        anchor.click()
+        anchor.remove()
+      })
     }
 
     if (editMode && domain !== undefined && editRows !== null) {
@@ -1446,7 +1465,10 @@ export function WmsChatTail(props: WmsTailProps): ReactNode {
                   onClick={() => { setConfirmAsk('approve') }}>审核</button>
                 <button type="button" className={css.secondaryButton}
                   disabled={exec.deleted || String(exec.orderStatus) !== '1' || execBusy}
-                  onClick={() => { void print() }}>打印</button>
+                  onClick={print}>打印</button>
+                <button type="button" className={css.secondaryButton}
+                  disabled={exec.deleted || String(exec.orderStatus) !== '1' || execBusy}
+                  onClick={downloadPdf}>下载PDF</button>
                 <button type="button" className={css.secondaryButton} disabled={!editable || execBusy}
                   onClick={() => { setConfirmAsk('delete') }}>删除</button>
               </>
