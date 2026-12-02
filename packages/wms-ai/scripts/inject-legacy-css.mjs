@@ -65,8 +65,8 @@ if (keyMatch === null) {
   console.error(`[inject-legacy-css] ${file}: cannot read stylesheet key`)
   process.exit(1)
 }
-const tagId = process.env.DSH_PLUGIN_NAME + '/' + keyMatch[2]
-const pluginName = process.env.DSH_PLUGIN_NAME
+const tagId = (process.env.DSH_PLUGIN_NAME ?? JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).name) + '/' + keyMatch[2]
+const pluginName = process.env.DSH_PLUGIN_NAME ?? JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).name
 
 const escapeTemplate = (value) => value.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${')
 const block = [

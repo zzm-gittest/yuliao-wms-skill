@@ -1269,16 +1269,22 @@ export function WmsChatTail(props: WmsTailProps): ReactNode {
         }
         const blob = await response.blob()
         const url = URL.createObjectURL(blob)
-        const win = window.open(url, '_blank')
-        if (win === null) {
-          // Popup blocked: fall back to a hidden iframe print dialog.
-          const iframe = document.createElement('iframe')
-          iframe.style.display = 'none'
-          iframe.src = url
-          document.body.appendChild(iframe)
-          iframe.addEventListener('load', () => { iframe.contentWindow?.print() })
-        }
-        window.setTimeout(() => URL.revokeObjectURL(url), 60000)
+        // Electron desktop hosts (and popup blockers) deny window.open for
+        // blob: navigation, and window.open still returns a proxy object when
+        // denied, so the popup path is unusable there. Always print through a
+        // hidden iframe, which works in plain browsers and Electron alike.
+        const iframe = document.createElement('iframe')
+        iframe.style.display = 'none'
+        iframe.src = url
+        document.body.appendChild(iframe)
+        iframe.addEventListener('load', () => {
+          const frame = iframe.contentWindow
+          if (frame !== null && typeof frame.print === 'function') {
+            frame.focus()
+            frame.print()
+          }
+        })
+        window.setTimeout(() => { iframe.remove(); URL.revokeObjectURL(url) }, 60000)
       } catch (error: unknown) {
         setExecError(error instanceof Error ? error.message : String(error))
       } finally {
